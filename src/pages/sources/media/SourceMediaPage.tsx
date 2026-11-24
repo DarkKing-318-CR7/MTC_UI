@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Form, message, Spin } from "antd";
+import { Form, message, Modal, Select, Spin } from "antd";
 import dayjs from "dayjs";
 import {
   FileCheckCorner,
   FileX2,
   Plus,
   RefreshCw,
+  Share2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -25,6 +26,8 @@ import { useFacilityContext } from "../../../contexts/FacilityContext";
 import { authApi } from "../../../api/authApi";
 import mediaApi, { getUploadChunkRanges, type MediaApiItem } from "../../../api/mediaApi";
 import mediaCategoryApi, { type MediaCategoryApiItem } from "../../../api/mediaCategoryApi";
+import { sharedMediaApi } from "../../../api/sharedMediaApi";
+import { facilityApi } from "../../../api/facilityApi";
 import SourceNavigationTabs from "../components/SourceNavigationTabs";
 import MediaCard from "../../../components/media/MediaCard/MediaCard";
 import MediaFormModal from "../../../components/media/MediaFormModal/MediaFormModal";
@@ -32,6 +35,7 @@ import type { MediaFormValues } from "../../../components/media/MediaFormModal/M
 import MediaPreview from "../../../components/media/MediaPreview/MediaPreview";
 import MediaRejectModal from "../../../components/media/MediaRejectModal/MediaRejectModal";
 import { mapMediaItem } from "./data/sourceMediaApiMapper";
+import { getShareErrorMessage } from "./data/shareErrorMessage";
 import type { SourceMediaItem } from "./types/sourceMedia.types";
 import "./SourceMediaPage.css";
 const PAGE_SIZE = 12;
@@ -94,6 +98,9 @@ function SourceMediaPage() {
   const [approvalTargetIds, setApprovalTargetIds] = useState<string[]>([]);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectionTargetIds, setRejectionTargetIds] = useState<string[]>([]);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareFacilityId, setShareFacilityId] = useState<string>();
+  const [childFacilities, setChildFacilities] = useState<Array<{ id: string; name: string }>>([]);
   const categoryList = useMemo(() => categories.map((item) => item.categoryName), [categories]);
 
   const refreshMedia = useCallback(async (categoryRows = categories) => {
@@ -213,8 +220,21 @@ function SourceMediaPage() {
     setRejectionTargetIds(eligibleIds);
     setRejectModalOpen(true);
   }, [selectedIds, mediaItems, messageApi]);
+  const handleOpenShare = useCallback(async () => {
+    const eligible = mediaItems.filter((item) => selectedIds.includes(item.id) && item.status === "approved");
+    if (eligible.length !== 1) { messageApi.warning("Select one approved Media item to share."); return; }
+    if (!eligible[0].facilityId || !organizationId) { messageApi.error("The source facility is unavailable."); return; }
+    try {
+      const response = await facilityApi.getByOrganization(organizationId);
+      if (!response.success || !response.data) throw new Error(response.message || "Could not load child facilities.");
+      const children = response.data.filter((facility) => facility.parentId === eligible[0].facilityId && facility.isActive).map((facility) => ({ id: facility.id, name: facility.facilityName }));
+      setChildFacilities(children); setShareFacilityId(undefined); setShareModalOpen(true);
+      if (!children.length) messageApi.info("This facility has no immediate child facilities.");
+    } catch (error) { messageApi.error(error instanceof Error ? error.message : "Could not load child facilities."); }
+  }, [mediaItems, selectedIds, organizationId, messageApi]);
   useEffect(() => {
     setActions([
+      ...(selectedIds.length ? [{ key: "share-media", icon: <Share2 />, tooltip: "Share approved Media", onClick: handleOpenShare }] : []),
       {
         key: "add-media",
         icon: <Plus />,
@@ -243,6 +263,8 @@ function SourceMediaPage() {
     handleOpenAddMedia,
     handleOpenApprove,
     handleOpenReject,
+    handleOpenShare,
+    selectedIds,
   ]);
   const handleResetFilters = () => {
     setCategory("all");
@@ -600,6 +622,31 @@ function SourceMediaPage() {
           />
         )}
       </div>
+      <Modal
+        title="Share approved Media"
+        open={shareModalOpen}
+        okText="Share"
+        cancelText="Cancel"
+        okButtonProps={{ disabled: !shareFacilityId, loading: saving }}
+        onCancel={() => setShareModalOpen(false)}
+        onOk={() => {
+          const item = mediaItems.find((candidate) => selectedIds.includes(candidate.id) && candidate.status === "approved");
+          if (!item || !shareFacilityId) return;
+          setSaving(true);
+          void sharedMediaApi.share(item.id, shareFacilityId).then(async () => {
+            messageApi.success("Media shared with the child facility.");
+            setShareModalOpen(false); setSelectedIds([]); await refreshMedia();
+          }).catch((error: unknown) => messageApi.error(getShareErrorMessage(error))).finally(() => setSaving(false));
+        }}>
+        {childFacilities.length ? <Select
+          aria-label="Receiving child facility"
+          style={{ width: "100%" }}
+          placeholder="Select an immediate child facility"
+          value={shareFacilityId}
+          options={childFacilities.map((facility) => ({ value: facility.id, label: facility.name }))}
+          onChange={setShareFacilityId}
+        /> : <div>This facility has no immediate child facilities.</div>}
+      </Modal>
           <MediaFormModal
         open={createModalOpen}
         mode="create"
