@@ -20,6 +20,7 @@ jest.mock("../../../api/sharedMediaApi", () => ({
 const api = jest.mocked(sharedMediaApi);
 const row: SharedMediaApiItem = {
   id: "share-1", mediaId: "media-1", mediaName: "Shared photo", fileName: "photo.jpg", fileType: "Image",
+  sourceType: 0, url: null, sourceUrl: null,
   fileSize: 120, durationSeconds: 0, approvalStatus: "Đã duyệt", hlsStatus: "NotRequired", hlsPlaybackUrl: null,
   categoryName: "News", sourceFacilityName: "Parent Facility", receivingFacilityName: "Child Facility",
   createdByName: "Creator", approvedByName: "Approver", createdAt: "2026-11-22T00:00:00Z",

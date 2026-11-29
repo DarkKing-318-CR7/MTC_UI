@@ -17,4 +17,5 @@ export interface MediaItem {
   url?: string;
   sourceUrl?: string | null;
   fileType?: string;
+  sourceType?: number;
 }

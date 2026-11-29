@@ -7,6 +7,9 @@ export interface SharedMediaApiItem {
   mediaName: string;
   fileName: string;
   fileType: string;
+  sourceType: number;
+  url: string | null;
+  sourceUrl: string | null;
   fileSize: number;
   durationSeconds: number;
   approvalStatus: string;

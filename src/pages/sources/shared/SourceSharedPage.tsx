@@ -24,13 +24,16 @@ function displayDate(value: string | null | undefined) {
 export function mapSharedMedia(item: SharedMediaApiItem): SharedMediaItem {
   const category = item.categoryName || "—";
   const format = item.fileType.toLowerCase();
-  const type = format.includes("image") ? "image" : format.includes("video") || format.includes("mp4") ? "video" : "audio";
+  const type = item.sourceType === 2 || format.includes("video") || format.includes("mp4")
+    ? "video"
+    : format.includes("image") ? "image" : "audio";
   const createdAt = item.createdAt;
   return {
     id: item.id, mediaId: item.mediaId, title: item.mediaName, detailTitle: item.mediaName,
     category, detailCategory: category, type, fileType: item.fileType, hlsStatus: item.hlsStatus,
-    hlsPlaybackUrl: item.hlsPlaybackUrl, shareStatus: item.status,
-    formatLabel: format.toUpperCase(), attachmentOrLink: item.fileName,
+    hlsPlaybackUrl: item.hlsPlaybackUrl, shareStatus: item.status, sourceType: item.sourceType,
+    url: item.url, sourceUrl: item.sourceUrl,
+    formatLabel: format.toUpperCase(), attachmentOrLink: item.sourceType === 2 ? "External livestream" : item.fileName,
     duration: item.durationSeconds ? `${Math.floor(item.durationSeconds / 60)}:${String(item.durationSeconds % 60).padStart(2, "0")}` : "—",
     previewCurrentTime: "0:00", previewTotalTime: "0:00", approvedBy: item.approvedByName || "—",
     createdBy: item.createdByName || "—", detailCreatedBy: item.createdByName || "—",

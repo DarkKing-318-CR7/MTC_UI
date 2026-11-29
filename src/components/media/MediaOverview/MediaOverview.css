@@ -24,6 +24,11 @@
   box-sizing: border-box;
 }
 
+.media-overview--external-stream {
+  height: 264px;
+  min-height: 264px;
+}
+
 .media-overview__main {
   display: flex;
   align-items: flex-start;
@@ -44,6 +49,11 @@
   overflow: hidden;
   border-radius: 4px;
   background: #e9edf0;
+}
+
+.media-overview__preview--external-stream {
+  height: 232px;
+  min-height: 232px;
 }
 
 .media-overview__preview video,

@@ -58,8 +58,10 @@ export function mapMediaItem(
     duration: seconds > 0
       ? `${String(Math.floor(seconds / 3600)).padStart(2, "0")}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
       : "",
-    detailSizeLabel: `${sizeMB.toFixed(2)} MB`,
-    attachmentOrLink: media.fileName || media.sourceUrl || media.url || "",
+    detailSizeLabel: media.sourceType === 2 ? "External stream" : `${sizeMB.toFixed(2)} MB`,
+    attachmentOrLink: media.sourceType === 2
+      ? "External livestream"
+      : media.fileName || media.sourceUrl || media.url || "",
     approvedBy: media.approvedByName ?? "",
     approvedAt: media.approvedAt,
     sharedArea: media.sharedFacilityNames?.join(", ") ?? "",

@@ -114,6 +114,39 @@ describe("MediaPreview authenticated original playback", () => {
     expect(getMedia).not.toHaveBeenCalled();
   });
 
+  it("renders StreamUrl YouTube inline without exposing a zero file size", () => {
+    render(<MediaPreview media={createMedia({
+      fileName: "",
+      fileType: "LiveStream",
+      type: "video",
+      sourceType: 2,
+      url: "https://www.youtube.com/live/abcdefghijk",
+      sizeMB: 0,
+      hlsProcessingStatus: "NotRequired",
+    }) as MediaItem & ReturnType<typeof createMedia>} onClose={jest.fn()} />);
+
+    expect(screen.getByTitle("Sample media YouTube player")).toHaveAttribute(
+      "src", "https://www.youtube-nocookie.com/embed/abcdefghijk",
+    );
+    expect(screen.getByText("LIVE STREAM")).toBeInTheDocument();
+    expect(screen.getByText("External stream")).toBeInTheDocument();
+    expect(screen.queryByText("0MB")).not.toBeInTheDocument();
+    expect(getMedia).not.toHaveBeenCalled();
+  });
+
+  it("does not treat URL Download sources as external livestream embeds", () => {
+    render(<MediaPreview media={createMedia({
+      fileName: "download.mp4",
+      fileType: "Video",
+      type: "video",
+      sourceType: 1,
+      sourceUrl: "https://cdn.example/download.mp4",
+    }) as MediaItem & ReturnType<typeof createMedia>} onClose={jest.fn()} />);
+
+    expect(document.querySelector("iframe")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("authenticated-hls-player")).not.toBeInTheDocument();
+  });
+
   it("shows a useful authorization fallback when the stream is forbidden", async () => {
     getMedia.mockRejectedValue({ isAxiosError: true, response: { status: 403 } });
 

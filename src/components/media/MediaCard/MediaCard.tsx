@@ -238,7 +238,7 @@ function MediaCard<T extends MediaItem>({
           </button>
         )}
 
-        <span className="media-card__size">{media.sizeMB} MB</span>
+        <span className="media-card__size">{media.sourceType === 2 ? "External stream" : `${media.sizeMB} MB`}</span>
 
         <div className="media-card__status">
           <AppStatusTag variant={status.variant} label={status.label} />

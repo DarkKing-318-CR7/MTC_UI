@@ -5,6 +5,7 @@ import axios from "axios";
 import axiosInstance from "../../../api/axiosInstance";
 import type { MediaItem } from "../../../types/media.types";
 import AuthenticatedHlsPlayer from "../AuthenticatedHlsPlayer/AuthenticatedHlsPlayer";
+import ExternalStreamPreview from "../ExternalStreamPreview/ExternalStreamPreview";
 
 import "./MediaPreview.css";
 
@@ -154,6 +155,7 @@ function MediaPreview<T extends MediaPreviewItem>({
   const isAudio = media.type === "audio";
   const isImage = media.type === "image";
   const isUploadedFile = media.sourceType === 0;
+  const isExternalStream = media.sourceType === 2;
   const fileExtension = (media.fileName ?? "").toLowerCase().match(/\.[^.]+$/)?.[0] ?? "";
   const isSupportedAudioFile = fileExtension === ".mp3" || fileExtension === ".wav";
   const useHlsVideo = isUploadedFile && isVideo && Boolean(media.hlsProcessingStatus) &&
@@ -169,12 +171,13 @@ function MediaPreview<T extends MediaPreviewItem>({
 
   const source = media.sourceUrl || media.url || "";
 
-  const typeLabel = isVideo ? "VIDEO" : isAudio ? "AUDIO" : "IMAGE";
+  const typeLabel = isExternalStream ? "LIVE STREAM" : isVideo ? "VIDEO" : isAudio ? "AUDIO" : "IMAGE";
 
   const qualityOptions = ["4K", "2K", "FHD", "HD"];
 
-  const contentDisplay =
-    media.contentValue || media.fileName || media.sourceUrl || media.url || "—";
+  const contentDisplay = isExternalStream
+    ? "External livestream"
+    : media.contentValue || media.fileName || media.sourceUrl || media.url || "—";
 
   return (
     <aside className="media-preview">
@@ -188,8 +191,10 @@ function MediaPreview<T extends MediaPreviewItem>({
 
       <div className="media-preview__top">
         <div className="media-preview__main">
-          <div className="media-preview__thumbnail">
-            {useAuthenticatedImage ? (
+          <div className={`media-preview__thumbnail${isExternalStream ? " media-preview__thumbnail--external" : ""}`}>
+            {isExternalStream ? (
+              <ExternalStreamPreview sourceType={media.sourceType} streamUrl={media.url} title={media.title} />
+            ) : useAuthenticatedImage ? (
               <AuthenticatedOriginalPreview key={media.id} mediaId={media.id} title={media.title} kind="image" />
             ) : useHlsVideo ? (
               <AuthenticatedHlsPlayer
@@ -216,7 +221,7 @@ function MediaPreview<T extends MediaPreviewItem>({
               </div>
             )}
 
-            {(isVideo || isAudio) && !useHlsVideo && !useAuthenticatedAudio && !useAuthenticatedVideo && (
+            {(isVideo || isAudio) && !isExternalStream && !useHlsVideo && !useAuthenticatedAudio && !useAuthenticatedVideo && (
               <button
                 type="button"
                 className="media-preview__play"
@@ -238,7 +243,7 @@ function MediaPreview<T extends MediaPreviewItem>({
                 <span>{formatDuration(media.durationSeconds)}</span>
               )}
 
-              <span>{media.sizeMB}MB</span>
+              <span>{isExternalStream ? "External stream" : `${media.sizeMB}MB`}</span>
             </div>
           </div>
 

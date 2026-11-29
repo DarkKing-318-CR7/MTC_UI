@@ -24,6 +24,9 @@ export interface SharedMediaItem {
   detailSharedAtDisplay: string;
   thumbnail: string;
   mediaId?: string;
+  sourceType?: number;
+  url?: string | null;
+  sourceUrl?: string | null;
   fileType?: string;
   hlsStatus?: string;
   hlsPlaybackUrl?: string | null;

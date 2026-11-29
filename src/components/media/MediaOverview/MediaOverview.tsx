@@ -5,6 +5,7 @@ import type { MediaApiItem } from "../../../api/mediaApi";
 import AppStatusTag from "../../common/AppStatusTag";
 import type { AppStatusVariant } from "../../common/AppStatusTag";
 import AuthenticatedHlsPlayer from "../AuthenticatedHlsPlayer/AuthenticatedHlsPlayer";
+import ExternalStreamPreview from "../ExternalStreamPreview/ExternalStreamPreview";
 
 import "./MediaOverview.css";
 
@@ -76,18 +77,19 @@ function normalizeMedia(
   return {
     mediaId: media.id,
     name: media.mediaName,
-    url: media.url || media.sourceUrl || "",
+    url: media.sourceType === 2 ? media.url : media.url || media.sourceUrl || "",
     fileType: media.fileType,
     durationLabel: formatDuration(media.durationSeconds),
-    sizeLabel: formatSize(media.fileSize),
+    sizeLabel: media.sourceType === 2 ? "External stream" : formatSize(media.fileSize),
     approvalStatus: media.approvalStatus,
     hlsProcessingStatus: media.hlsProcessingStatus,
     hlsPlaybackUrl: media.hlsPlaybackUrl,
     sourceType: media.sourceType,
     rejectionReason: media.rejectionReason,
     category: media.categoryId || "Chưa có thông tin",
-    attachmentOrLink:
-      media.fileName || media.url || media.sourceUrl || "Chưa có",
+    attachmentOrLink: media.sourceType === 2
+      ? "External livestream"
+      : media.fileName || media.url || media.sourceUrl || "Chưa có",
     createdBy: media.createdByName ?? "",
     createdAt: media.createdAt,
     approvedBy: media.approvedByName,
@@ -100,6 +102,7 @@ function MediaOverview({ media }: MediaOverviewProps) {
   const info = normalizeMedia(media);
   const mediaUrl = info.url || "";
   const fileType = (info.fileType || "").toLowerCase();
+  const isExternalStream = info.sourceType === 2;
 
   const isVideo =
     fileType.includes("video") || /\.(mp4|webm|ogg)(\?|$)/i.test(mediaUrl);
@@ -109,19 +112,23 @@ function MediaOverview({ media }: MediaOverviewProps) {
   const isAudio =
     fileType.includes("audio") || /\.(mp3|wav|m4a)(\?|$)/i.test(mediaUrl);
 
-  const mediaType = isVideo
-    ? "VIDEO"
-    : isImage
-      ? "IMAGE"
-      : isAudio
-        ? "AUDIO"
-        : info.fileType || "MEDIA";
+  const mediaType = isExternalStream
+    ? "LIVE STREAM"
+    : isVideo
+      ? "VIDEO"
+      : isImage
+        ? "IMAGE"
+        : isAudio
+          ? "AUDIO"
+          : info.fileType || "MEDIA";
 
   return (
-    <div className="media-overview">
+    <div className={`media-overview${isExternalStream ? " media-overview--external-stream" : ""}`}>
       <div className="media-overview__main">
-        <div className="media-overview__preview">
-          {info.sourceType === 0 && (isVideo || isAudio) && info.hlsProcessingStatus ? (
+        <div className={`media-overview__preview${isExternalStream ? " media-overview__preview--external-stream" : ""}`}>
+          {isExternalStream ? (
+            <ExternalStreamPreview sourceType={info.sourceType} streamUrl={mediaUrl} title={info.name} />
+          ) : info.sourceType === 0 && (isVideo || isAudio) && info.hlsProcessingStatus ? (
             <AuthenticatedHlsPlayer
               mediaId={info.mediaId || info.name}
               mediaType={isAudio ? "audio" : "video"}

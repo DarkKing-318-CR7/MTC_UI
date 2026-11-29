@@ -59,6 +59,10 @@
   border-radius: 4px;
 }
 
+.media-preview__thumbnail--external {
+  min-height: 232px;
+}
+
 .media-preview__thumbnail img {
   display: block;
   width: 100%;
